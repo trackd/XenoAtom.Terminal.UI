@@ -112,6 +112,7 @@ public sealed class CellBufferDiffRenderer : IDisposable
         }
 
         var capabilities = terminal.Capabilities;
+        var synchronizedOutput = capabilities.SupportsSynchronizedOutput;
         if (_ansiCapabilities is null || !ReferenceEquals(_terminalCapabilities, capabilities))
         {
             _ansiCapabilities = AnsiCapabilitiesFactory.Create(capabilities);
@@ -144,7 +145,7 @@ public sealed class CellBufferDiffRenderer : IDisposable
                 return;
             }
 
-            writer.PrivateMode(2026, enabled: true);
+            AnsiCapabilitiesFactory.WriteSynchronizedOutput(writer, synchronizedOutput, enabled: true);
 
             if (forceFull)
             {
@@ -314,7 +315,7 @@ public sealed class CellBufferDiffRenderer : IDisposable
             writer.ShowCursor(false);
         }
 
-        writer.PrivateMode(2026, enabled: false);
+        AnsiCapabilitiesFactory.WriteSynchronizedOutput(writer, synchronizedOutput, enabled: false);
 
         terminal.WriteAtomic((TextWriter w) =>
         {

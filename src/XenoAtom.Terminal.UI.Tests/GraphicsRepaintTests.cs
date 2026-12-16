@@ -71,6 +71,54 @@ public sealed class GraphicsRepaintTests
         Assert.DoesNotContain("\x1b[2J", output.ToString());
     }
 
+    [TestMethod]
+    [DataRow(TerminalHostKind.Fullscreen, 0, false)]
+    [DataRow(TerminalHostKind.Fullscreen, 2, true)]
+    [DataRow(TerminalHostKind.Inline, 0, false)]
+    [DataRow(TerminalHostKind.Inline, 2, true)]
+    public async Task GraphicsFramesHonorSynchronizedOutputReport(TerminalHostKind hostKind, int status, bool expected)
+    {
+        using var output = new StringWriter();
+        var backend = new VirtualTerminalBackend(output, TextWriter.Null, new TerminalSize(40, 10));
+        using var terminal = new TerminalInstance(backend);
+        terminal.StartInput();
+        var probe = terminal.Graphics.QuerySynchronizedOutputAsync();
+        backend.FeedInput($"\x1b[?2026;{status}$y");
+        await probe;
+
+        var app = new TerminalApp(new TextBlock("frame"), terminal, new TerminalAppOptions { HostKind = hostKind });
+        using var driver = new TerminalAppDriver(app);
+        output.GetStringBuilder().Clear();
+        driver.Start();
+        driver.Tick();
+        AssertMarkers(output.ToString(), expected);
+    }
+
+    [TestMethod]
+    [DataRow(0, false)]
+    [DataRow(2, true)]
+    public async Task DirectVisualWritesHonorSynchronizedOutputReport(int status, bool expected)
+    {
+        using var output = new StringWriter();
+        var backend = new VirtualTerminalBackend(output, TextWriter.Null, new TerminalSize(40, 10));
+        using var terminal = new TerminalInstance(backend);
+        terminal.StartInput();
+        var probe = terminal.Graphics.QuerySynchronizedOutputAsync();
+        backend.FeedInput($"\x1b[?2026;{status}$y");
+        await probe;
+
+        output.GetStringBuilder().Clear();
+        TerminalVisualWriter.Write(terminal, new TextBlock("frame"));
+        AssertMarkers(output.ToString(), expected);
+    }
+
+    private static void AssertMarkers(string output, bool expected)
+    {
+        Assert.Contains("frame", output);
+        Assert.AreEqual(expected, output.Contains("\x1b[?2026h", StringComparison.Ordinal));
+        Assert.AreEqual(expected, output.Contains("\x1b[?2026l", StringComparison.Ordinal));
+    }
+
     private sealed class RepairPresenter(int damagedColumn) : IBufferedTerminalGraphicsPresenter
     {
         public bool Repair { get; set; }

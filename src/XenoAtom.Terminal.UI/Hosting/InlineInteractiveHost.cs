@@ -86,7 +86,8 @@ public sealed class InlineInteractiveHost : IDisposable
 
         _terminal.WriteAtomic(writer =>
         {
-            writer.PrivateMode(2026, enabled: true);
+            var synchronizedOutput = _terminal.Capabilities.SupportsSynchronizedOutput;
+            AnsiCapabilitiesFactory.WriteSynchronizedOutput(writer, synchronizedOutput, enabled: true);
 
             if (_lastWantsCursor || _lastCursorVisible)
             {
@@ -119,7 +120,7 @@ public sealed class InlineInteractiveHost : IDisposable
             writer.CursorHorizontalAbsolute(1);
             writer.ResetStyle();
 
-            writer.PrivateMode(2026, enabled: false);
+            AnsiCapabilitiesFactory.WriteSynchronizedOutput(writer, synchronizedOutput, enabled: false);
         });
 
         _hasSavedCursorPosition = false;
@@ -139,7 +140,8 @@ public sealed class InlineInteractiveHost : IDisposable
 
         _terminal.WriteAtomic(writer =>
         {
-            writer.PrivateMode(2026, enabled: true);
+            var synchronizedOutput = _terminal.Capabilities.SupportsSynchronizedOutput;
+            AnsiCapabilitiesFactory.WriteSynchronizedOutput(writer, synchronizedOutput, enabled: true);
 
             // Ensure the cursor is not left inside the live region (e.g. focused TextBox).
             if (_lastWantsCursor || _lastCursorVisible)
@@ -162,7 +164,7 @@ public sealed class InlineInteractiveHost : IDisposable
             writer.ResetStyle();
             writer.ShowCursor(true);
 
-            writer.PrivateMode(2026, enabled: false);
+            AnsiCapabilitiesFactory.WriteSynchronizedOutput(writer, synchronizedOutput, enabled: false);
         });
 
         _lastCursorVisible = true;
@@ -324,7 +326,8 @@ public sealed class InlineInteractiveHost : IDisposable
                     _builder.Clear();
                     var writerLocal = new AnsiWriter(_builder, capsLocal);
 
-                    writerLocal.PrivateMode(2026, enabled: true);
+                    var localSynchronizedOutput = _terminal.Capabilities.SupportsSynchronizedOutput;
+                    AnsiCapabilitiesFactory.WriteSynchronizedOutput(writerLocal, localSynchronizedOutput, enabled: true);
 
                     var hideCursorDuringWriteLocal = wantsCursor || _lastCursorVisible;
                     if (hideCursorDuringWriteLocal)
@@ -351,7 +354,7 @@ public sealed class InlineInteractiveHost : IDisposable
                         writerLocal.ShowCursor(true);
                     }
 
-                    writerLocal.PrivateMode(2026, enabled: false);
+                    AnsiCapabilitiesFactory.WriteSynchronizedOutput(writerLocal, localSynchronizedOutput, enabled: false);
 
                     var span = _builder.UnsafeAsSpan();
                     _terminal.Write(span); // atomic write with a single span
@@ -372,7 +375,8 @@ public sealed class InlineInteractiveHost : IDisposable
         _builder.Clear();
         var writer = new AnsiWriter(_builder, caps);
 
-        writer.PrivateMode(2026, enabled: true);
+        var synchronizedOutput = _terminal.Capabilities.SupportsSynchronizedOutput;
+        AnsiCapabilitiesFactory.WriteSynchronizedOutput(writer, synchronizedOutput, enabled: true);
 
         var hideCursorDuringWrite = wantsCursor || _lastCursorVisible;
         if (hideCursorDuringWrite)
@@ -658,7 +662,7 @@ public sealed class InlineInteractiveHost : IDisposable
             writer.RestoreCursorPosition();
         }
 
-        writer.PrivateMode(2026, enabled: false);
+        AnsiCapabilitiesFactory.WriteSynchronizedOutput(writer, synchronizedOutput, enabled: false);
 
         var output = _builder.UnsafeAsSpan();
         _terminal.Write(output); // atomic write with a single span
@@ -719,7 +723,8 @@ public sealed class InlineInteractiveHost : IDisposable
         var writer = new AnsiWriter(_builder, caps);
         var formatter = new AnsiMarkup(writer);
 
-        writer.PrivateMode(2026, enabled: true);
+        var synchronizedOutput = _terminal.Capabilities.SupportsSynchronizedOutput;
+        AnsiCapabilitiesFactory.WriteSynchronizedOutput(writer, synchronizedOutput, enabled: true);
 
         if (_lastWantsCursor || _lastCursorVisible)
         {
@@ -779,7 +784,7 @@ public sealed class InlineInteractiveHost : IDisposable
             writer.ShowCursor(true);
         }
 
-        writer.PrivateMode(2026, enabled: false);
+        AnsiCapabilitiesFactory.WriteSynchronizedOutput(writer, synchronizedOutput, enabled: false);
 
         _terminal.WriteAtomic((TextWriter w) =>
         {
@@ -800,7 +805,8 @@ public sealed class InlineInteractiveHost : IDisposable
         var writer = new AnsiWriter(_builder, caps);
         var formatter = new AnsiMarkup(writer);
 
-        writer.PrivateMode(2026, enabled: true);
+        var synchronizedOutput = _terminal.Capabilities.SupportsSynchronizedOutput;
+        AnsiCapabilitiesFactory.WriteSynchronizedOutput(writer, synchronizedOutput, enabled: true);
 
         foreach (var line in markupLines)
         {
@@ -812,7 +818,7 @@ public sealed class InlineInteractiveHost : IDisposable
             writer.Write("\r\n");
         }
 
-        writer.PrivateMode(2026, enabled: false);
+        AnsiCapabilitiesFactory.WriteSynchronizedOutput(writer, synchronizedOutput, enabled: false);
 
         _terminal.WriteAtomic((TextWriter w) =>
         {

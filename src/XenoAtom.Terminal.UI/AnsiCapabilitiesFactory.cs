@@ -8,6 +8,14 @@ namespace XenoAtom.Terminal.UI;
 
 internal static class AnsiCapabilitiesFactory
 {
+    internal static void WriteSynchronizedOutput(AnsiWriter writer, bool supported, bool enabled)
+    {
+        if (supported)
+        {
+            writer.PrivateMode(2026, enabled);
+        }
+    }
+
     public static AnsiCapabilities Create(TerminalCapabilities caps)
     {
         var colorLevel = caps.ColorLevel switch

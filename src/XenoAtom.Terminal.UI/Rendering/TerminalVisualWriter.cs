@@ -91,7 +91,8 @@ internal static class TerminalVisualWriter
             using var builder = new AnsiBuilder(initialCapacity: (width * height) + 128);
             var writer = new AnsiWriter(builder, caps);
 
-            writer.PrivateMode(2026, enabled: true);
+            var synchronizedOutput = terminal.Capabilities.SupportsSynchronizedOutput;
+            AnsiCapabilitiesFactory.WriteSynchronizedOutput(writer, synchronizedOutput, enabled: true);
 
             var currentStyle = AnsiStyle.Default;
             ulong currentHyperlink = 0;
@@ -188,7 +189,7 @@ internal static class TerminalVisualWriter
                 PresentBufferedGraphics(bufferedGraphicsPresenter, graphicsCommands, graphicsPresentContext, writer);
             }
 
-            writer.PrivateMode(2026, enabled: false);
+            AnsiCapabilitiesFactory.WriteSynchronizedOutput(writer, synchronizedOutput, enabled: false);
 
             terminal.WriteAtomic((TextWriter w) => w.Write(builder.UnsafeAsSpan()));
 
