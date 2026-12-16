@@ -145,10 +145,18 @@ public sealed class TerminalImageGraphicsPresenter : IBufferedTerminalGraphicsPr
             return;
         }
 
+        var synchronizedOutput = context.Terminal.Capabilities.SupportsSynchronizedOutput;
         _builder.Clear();
-        _writer.PrivateMode(2026, enabled: true);
+        if (synchronizedOutput)
+        {
+            _writer.PrivateMode(2026, enabled: true);
+        }
+
         await PresentCoreAsync(current, context, _writer, skipPendingCheck: true, cancellationToken).ConfigureAwait(false);
-        _writer.PrivateMode(2026, enabled: false);
+        if (synchronizedOutput)
+        {
+            _writer.PrivateMode(2026, enabled: false);
+        }
         if (_builder.Length == 0)
         {
             return;
